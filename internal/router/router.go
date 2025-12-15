@@ -170,6 +170,7 @@ func Setup(cfg *config.Config,
 			{
 				table.POST("/create", handlerGroups.Table.CreateTable)           // all
 				table.POST("/import", handlerGroups.Table.ImportTable)           // all
+				table.POST("/import/ai", handlerGroups.Table.ImportAiTable)           // all
 				table.PATCH("/:id", handlerGroups.Table.UpdateTable)             // all
 				table.GET("/:id", handlerGroups.Table.GetTableByID)              // all
 				table.GET("/", handlerGroups.Table.GetAllTables)                 // all

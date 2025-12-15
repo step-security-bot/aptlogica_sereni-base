@@ -746,3 +746,52 @@ func (h *TableHandler) ImportTable(c *gin.Context) {
 
 	response.SendSuccess(c, responseConst.TableSuccess.TableCreated, table)
 }
+
+func (h *TableHandler) ImportAiTable(c *gin.Context) {
+	var body struct {
+		BaseID      string `json:"base_id"`
+		WorkspaceID string `json:"workspace_id"`
+		Prompt      string `json:"prompt"`
+	}
+
+	// Prefer JSON payload but allow fallback to multipart/form-data
+	if err := c.ShouldBindJSON(&body); err != nil {
+		body.BaseID = c.PostForm("base_id")
+		body.WorkspaceID = c.PostForm("workspace_id")
+		body.Prompt = c.PostForm("prompt")
+	}
+
+	if body.BaseID == "" || body.WorkspaceID == "" || body.Prompt == "" {
+		response.SendError(c, responseConst.Error.InvalidPayload)
+		return
+	}
+
+	schemaNameVal, _ := c.Get("schema")
+	schemaName, _ := schemaNameVal.(string)
+
+	userIdVal, _ := c.Get("user_id")
+	userId, _ := userIdVal.(string)
+
+	req := dto.CreateTableRequest{
+		BaseID:      body.BaseID,
+		WorkspaceID: body.WorkspaceID,
+		Prompt:      body.Prompt,
+		CreatedBy:   userId,
+	}
+
+	if req.CreatedBy == "" {
+		req.CreatedBy = userId
+	}
+
+	// Debug log for incoming AI import payload
+	fmt.Println("ImportAiTable", req.BaseID, req.WorkspaceID, req.Prompt)
+
+	table, err := h.importService.ImportAiTable(c, schemaName, req)
+	if err != nil {
+		fmt.Println("err===>>>", err)
+		response.CheckAndSendError(c, err)
+		return
+	}
+
+	response.SendSuccess(c, responseConst.TableSuccess.TableCreated, table)
+}

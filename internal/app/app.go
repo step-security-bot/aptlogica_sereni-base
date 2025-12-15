@@ -119,7 +119,7 @@ func New(cfg *config.Config) (*App, error) {
 		assetManagementService,
 	)
 
-	importService := services.NewImportService(tableManagementService)
+	importService := services.NewImportService(tableManagementService, cfg.AiService.URL)
 
 	baseManagementService := services.NewBaseManagementService(
 		dbService,

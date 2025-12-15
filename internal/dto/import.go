@@ -11,3 +11,19 @@ type ImportTableRequest struct {
 type ImportTableResponse struct {
 	TableResponse
 }
+
+// AI Table JSON structures
+type AiTableField struct {
+	Name        string                 `json:"name"`
+	Type        string                 `json:"type"`
+	Constraints map[string]interface{} `json:"constraints,omitempty"`
+}
+
+type AiTable struct {
+	Name   string        `json:"name"`
+	Fields []AiTableField `json:"fields"`
+}
+
+type AiTableResponse struct {
+	Tables []AiTable `json:"tables"`
+}

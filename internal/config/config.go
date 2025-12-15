@@ -11,6 +11,7 @@ type Config struct {
 	Auth                       AuthConfig                       `mapstructure:"auth"`
 	Redis                      RedisConfig                      `mapstructure:"redis"`
 	Email                      EmailConfig                      `mapstructure:"email"`
+	AiService                  AiServiceConfig                  `mapstructure:"AiService"`
 	Storage                    StorageConfig                    `mapstructure:"storage"`
 	Log                        LogConfig                        `mapstructure:"log"`
 	Asset                      AssetConfig                      `mapstructure:"asset"`
@@ -53,6 +54,10 @@ type KeycloakConfig struct {
 type AuthConfig struct {
 	URL              string `mapstructure:"url"`
 	ResetPasswordURL string `mapstructure:"reset_password_url"`
+}
+
+type AiServiceConfig struct {
+	URL string `mapstructure:"url"`
 }
 
 type StorageConfig struct {

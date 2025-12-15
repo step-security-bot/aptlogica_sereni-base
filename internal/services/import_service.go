@@ -1,10 +1,13 @@
 package services
 
 import (
+	"bytes"
 	"context"
 	"encoding/csv"
+	"encoding/json"
 	"fmt"
 	"mime/multipart"
+	"net/http"
 	"serenibase/internal/dto"
 	"serenibase/internal/services/interfaces"
 	"serenibase/internal/utils/helpers"
@@ -15,11 +18,17 @@ import (
 
 type importService struct {
 	tableService interfaces.TableManagementService
+	aiServiceURL string
+	httpClient   *http.Client
 }
 
-func NewImportService(tableService interfaces.TableManagementService) interfaces.ImportService {
+func NewImportService(tableService interfaces.TableManagementService, aiServiceURL string) interfaces.ImportService {
 	return &importService{
 		tableService: tableService,
+		aiServiceURL: strings.TrimRight(aiServiceURL, "/"),
+		httpClient: &http.Client{
+			Timeout: 30 * time.Second,
+		},
 	}
 }
 
@@ -240,4 +249,140 @@ func (s *importService) convertValue(val string, typeName string) interface{} {
 		return val
 	}
 	return val
+}
+
+func (s *importService) ImportAiTable(ctx context.Context, schemaName string, req dto.CreateTableRequest) (dto.ImportTableResponse, error) {
+	if req.BaseID == "" || req.WorkspaceID == "" {
+		return dto.ImportTableResponse{}, fmt.Errorf("base_id and workspace_id are required")
+	}
+
+	if req.Prompt == "" {
+		return dto.ImportTableResponse{}, fmt.Errorf("prompt is required")
+	}
+
+	if s.aiServiceURL == "" {
+		return dto.ImportTableResponse{}, fmt.Errorf("AI service URL is not configured")
+	}
+
+	aiURL := s.aiServiceURL + "/extract-schema"
+
+	payload := map[string]string{
+		"prompt": req.Prompt,
+	}
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return dto.ImportTableResponse{}, fmt.Errorf("failed to marshal AI request: %w", err)
+	}
+
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, aiURL, bytes.NewBuffer(body))
+	if err != nil {
+		return dto.ImportTableResponse{}, fmt.Errorf("failed to create AI request: %w", err)
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+
+	resp, err := s.httpClient.Do(httpReq)
+	if err != nil {
+		return dto.ImportTableResponse{}, fmt.Errorf("failed to call AI service: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return dto.ImportTableResponse{}, fmt.Errorf("AI service returned status %d", resp.StatusCode)
+	}
+
+	var aiResponse dto.AiTableResponse
+	if err := json.NewDecoder(resp.Body).Decode(&aiResponse); err != nil {
+		return dto.ImportTableResponse{}, fmt.Errorf("failed to parse AI response: %w", err)
+	}
+
+	if len(aiResponse.Tables) == 0 {
+		return dto.ImportTableResponse{}, fmt.Errorf("no tables found in AI response")
+	}
+
+	// 5. Process the first table (or you can loop through all tables)
+	aiTable := aiResponse.Tables[0]
+
+	// 6. Create table request with the name from AI response
+	createTableReq := dto.CreateTableRequest{
+		BaseID:      req.BaseID,
+		WorkspaceID: req.WorkspaceID,
+		Title:       aiTable.Name,
+		Description: req.Description,
+		OrderIndex:  req.OrderIndex,
+		CreatedBy:   req.CreatedBy,
+	}
+
+	// 7. Create Table
+	tableResp, err := s.tableService.CreateTableWithDefaults(ctx, createTableReq, schemaName)
+	if err != nil {
+		return dto.ImportTableResponse{}, fmt.Errorf("failed to create table: %w", err)
+	}
+
+	// 8. Add Columns for each field
+	for i, field := range aiTable.Fields {
+		// Map AI type to UIDT/DT
+		colType := s.mapAiTypeToUidt(field.Type)
+
+		// Handle constraints - use empty map if nil
+		meta := field.Constraints
+		if meta == nil {
+			meta = map[string]interface{}{}
+		}
+
+		addColReq := dto.AddColumnRequest{
+			ModelID:     tableResp.Model.ID,
+			BaseID:      tableResp.Model.BaseID,
+			Title:       field.Name,
+			Description: "",
+			Meta:        meta,
+			UIDT:        colType,
+			DT:          colType,
+			OrderIndex:  helpers.Float64Ptr(float64(i + 6)), // Start after system columns (0-5)
+			Virtual:     helpers.BoolPtr(false),
+			System:      helpers.BoolPtr(false),
+			CreatedBy:   req.CreatedBy,
+		}
+
+		if _, err := s.tableService.AddColumn(ctx, schemaName, addColReq); err != nil {
+			return dto.ImportTableResponse{}, fmt.Errorf("failed to add column %s: %w", field.Name, err)
+		}
+	}
+
+	// 9. Refresh table response to include new columns
+	finalTableResp, err := s.tableService.GetTableByID(ctx, tableResp.Model.ID.String(), schemaName, 0, 0)
+	if err != nil {
+		return dto.ImportTableResponse{TableResponse: tableResp}, nil
+	}
+
+	return dto.ImportTableResponse{TableResponse: finalTableResp}, nil
+}
+
+// mapAiTypeToUidt maps AI field types to UIDT/DT types
+func (s *importService) mapAiTypeToUidt(aiType string) string {
+	switch strings.ToLower(aiType) {
+	case "text":
+		return "text"
+	case "decimal":
+		return "decimal"
+	case "number", "integer", "int":
+		return "number"
+	case "boolean", "bool":
+		return "boolean"
+	case "date":
+		return "date"
+	case "datetime", "timestamp":
+		return "datetime"
+	case "time":
+		return "time"
+	case "email":
+		return "email"
+	case "url":
+		return "url"
+	case "phone", "phonenumber":
+		return "phoneNumber"
+	default:
+		// Default to text if type is unknown
+		return "text"
+	}
 }
