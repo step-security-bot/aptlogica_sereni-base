@@ -251,49 +251,55 @@ func (s *importService) convertValue(val string, typeName string) interface{} {
 	return val
 }
 
-func (s *importService) ImportAiTable(ctx context.Context, schemaName string, req dto.CreateTableRequest) (dto.ImportTableResponse, error) {
-	if req.BaseID == "" || req.WorkspaceID == "" {
-		return dto.ImportTableResponse{}, fmt.Errorf("base_id and workspace_id are required")
+func (s *importService) FetchAiSchema(ctx context.Context, prompt string) (dto.AiTableResponse, error) {
+	if prompt == "" {
+		return dto.AiTableResponse{}, fmt.Errorf("prompt is required")
 	}
-
-	if req.Prompt == "" {
-		return dto.ImportTableResponse{}, fmt.Errorf("prompt is required")
-	}
-
 	if s.aiServiceURL == "" {
-		return dto.ImportTableResponse{}, fmt.Errorf("AI service URL is not configured")
+		return dto.AiTableResponse{}, fmt.Errorf("AI service URL is not configured")
 	}
 
 	aiURL := s.aiServiceURL + "/extract-schema"
-
 	payload := map[string]string{
-		"prompt": req.Prompt,
+		"prompt": prompt,
 	}
 
 	body, err := json.Marshal(payload)
 	if err != nil {
-		return dto.ImportTableResponse{}, fmt.Errorf("failed to marshal AI request: %w", err)
+		return dto.AiTableResponse{}, fmt.Errorf("failed to marshal AI request: %w", err)
 	}
 
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, aiURL, bytes.NewBuffer(body))
 	if err != nil {
-		return dto.ImportTableResponse{}, fmt.Errorf("failed to create AI request: %w", err)
+		return dto.AiTableResponse{}, fmt.Errorf("failed to create AI request: %w", err)
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 
 	resp, err := s.httpClient.Do(httpReq)
 	if err != nil {
-		return dto.ImportTableResponse{}, fmt.Errorf("failed to call AI service: %w", err)
+		return dto.AiTableResponse{}, fmt.Errorf("failed to call AI service: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return dto.ImportTableResponse{}, fmt.Errorf("AI service returned status %d", resp.StatusCode)
+		return dto.AiTableResponse{}, fmt.Errorf("AI service returned status %d", resp.StatusCode)
 	}
 
 	var aiResponse dto.AiTableResponse
 	if err := json.NewDecoder(resp.Body).Decode(&aiResponse); err != nil {
-		return dto.ImportTableResponse{}, fmt.Errorf("failed to parse AI response: %w", err)
+		return dto.AiTableResponse{}, fmt.Errorf("failed to parse AI response: %w", err)
+	}
+
+	if len(aiResponse.Tables) == 0 {
+		return dto.AiTableResponse{}, fmt.Errorf("no tables found in AI response")
+	}
+
+	return aiResponse, nil
+}
+
+func (s *importService) ApplyAiSchema(ctx context.Context, schemaName string, req dto.CreateTableRequest, aiResponse dto.AiTableResponse) (dto.ImportTableResponse, error) {
+	if req.BaseID == "" || req.WorkspaceID == "" {
+		return dto.ImportTableResponse{}, fmt.Errorf("base_id and workspace_id are required")
 	}
 
 	if len(aiResponse.Tables) == 0 {
@@ -363,26 +369,62 @@ func (s *importService) mapAiTypeToUidt(aiType string) string {
 	switch strings.ToLower(aiType) {
 	case "text":
 		return "text"
+
+	case "longtext":
+		return "longText"
+
+	case "number":
+		return "number"
+
 	case "decimal":
 		return "decimal"
-	case "number", "integer", "int":
-		return "number"
+
 	case "boolean", "bool":
 		return "boolean"
+
+	case "currency":
+		return "currency"
+
+	case "percentage":
+		return "percent"
+
+	case "duration":
+		return "duration"
+
+	case "year":
+		return "year"
+
 	case "date":
 		return "date"
-	case "datetime", "timestamp":
+
+	case "datetime":
 		return "datetime"
+
 	case "time":
 		return "time"
+
 	case "email":
 		return "email"
-	case "url":
-		return "url"
+
 	case "phone", "phonenumber":
 		return "phoneNumber"
+
+	case "url":
+		return "url"
+
+	case "rating":
+		return "rating"
+
+	case "select":
+		return "select"
+
+	case "multiselect":
+		return "multiSelect"
+
+	case "json":
+		return "json"
+
 	default:
-		// Default to text if type is unknown
 		return "text"
 	}
 }

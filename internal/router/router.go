@@ -129,9 +129,9 @@ func Setup(cfg *config.Config,
 			fullAccessWorkspace.Use(middlewareGroups.WorkspaceAndBaseAccessValidationMiddleware([]string{appConstant.AccessNames.FullAccess}))
 			{
 				// fullAccessWorkspace.POST("/:id/invite", handlerGroups.Auth.InviteUser)                   // fullAccess
-				fullAccessWorkspace.POST("/:id/invite", handlerGroups.Auth.AddMultipleMembers) // fullAccess
-				fullAccessWorkspace.POST("/:id/remove", handlerGroups.Auth.RemoveUserFromWorkspace)     // fullAccess
-				fullAccessWorkspace.GET("/:id/members", handlerGroups.Auth.GetWorkspaceMembers)         // fullAccess
+				fullAccessWorkspace.POST("/:id/invite", handlerGroups.Auth.AddMultipleMembers)      // fullAccess
+				fullAccessWorkspace.POST("/:id/remove", handlerGroups.Auth.RemoveUserFromWorkspace) // fullAccess
+				fullAccessWorkspace.GET("/:id/members", handlerGroups.Auth.GetWorkspaceMembers)     // fullAccess
 			}
 
 			// All access
@@ -170,7 +170,8 @@ func Setup(cfg *config.Config,
 			{
 				table.POST("/create", handlerGroups.Table.CreateTable)           // all
 				table.POST("/import", handlerGroups.Table.ImportTable)           // all
-				table.POST("/import/ai", handlerGroups.Table.ImportAiTable)           // all
+				table.POST("/import/ai", handlerGroups.Table.PreviewAiTable)      // preview AI schema (no create)
+				table.POST("/import/ai/apply", handlerGroups.Table.ApplyAiTable) // create from edited AI schema
 				table.PATCH("/:id", handlerGroups.Table.UpdateTable)             // all
 				table.GET("/:id", handlerGroups.Table.GetTableByID)              // all
 				table.GET("/", handlerGroups.Table.GetAllTables)                 // all
