@@ -795,6 +795,8 @@ func (h *TableHandler) ApplyAiTable(c *gin.Context) {
 	var body struct {
 		BaseID      string        `json:"base_id"`
 		WorkspaceID string        `json:"workspace_id"`
+		SampleData  bool          `json:"sample_data"`
+		Row         int           `json:"row"`
 		Tables      []dto.AiTable `json:"tables"`
 	}
 
@@ -825,7 +827,7 @@ func (h *TableHandler) ApplyAiTable(c *gin.Context) {
 
 	aiResp := dto.AiTableResponse{Tables: body.Tables}
 
-	table, err := h.importService.ApplyAiSchema(c, schemaName, req, aiResp)
+	table, err := h.importService.ApplyAiSchema(c, schemaName, req, aiResp, body.SampleData, body.Row)
 	if err != nil {
 		fmt.Println("err===>>>", err)
 		response.CheckAndSendError(c, err)
