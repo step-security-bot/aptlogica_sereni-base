@@ -299,6 +299,52 @@ func (s *importService) FetchAiSchema(ctx context.Context, prompt string) (dto.A
 	return aiResponse, nil
 }
 
+func (s *importService) FetchAiBaseSchema(ctx context.Context, prompt string) (dto.AiBaseResponse, error) {
+	if prompt == "" {
+		return dto.AiBaseResponse{}, fmt.Errorf("prompt is required")
+	}
+	if s.aiServiceURL == "" {
+		return dto.AiBaseResponse{}, fmt.Errorf("AI service URL is not configured")
+	}
+
+	aiURL := s.aiServiceURL + "/extract-schema-multiple"
+	payload := map[string]string{
+		"prompt": prompt,
+	}
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return dto.AiBaseResponse{}, fmt.Errorf("failed to marshal AI request: %w", err)
+	}
+
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, aiURL, bytes.NewBuffer(body))
+	if err != nil {
+		return dto.AiBaseResponse{}, fmt.Errorf("failed to create AI request: %w", err)
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+
+	resp, err := s.httpClient.Do(httpReq)
+	if err != nil {
+		return dto.AiBaseResponse{}, fmt.Errorf("failed to call AI service: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return dto.AiBaseResponse{}, fmt.Errorf("AI service returned status %d", resp.StatusCode)
+	}
+
+	var aiResponse dto.AiBaseResponse
+	if err := json.NewDecoder(resp.Body).Decode(&aiResponse); err != nil {
+		return dto.AiBaseResponse{}, fmt.Errorf("failed to parse AI response: %w", err)
+	}
+
+	if len(aiResponse.Tables) == 0 {
+		return dto.AiBaseResponse{}, fmt.Errorf("no tables found in AI response")
+	}
+
+	return aiResponse, nil
+}
+
 func (s *importService) ApplyAiSchema(ctx context.Context, schemaName string, req dto.CreateTableRequest, aiResponse dto.AiTableResponse, sample bool, rows int) (dto.ImportTableResponse, error) {
 	if req.BaseID == "" || req.WorkspaceID == "" {
 		return dto.ImportTableResponse{}, fmt.Errorf("base_id and workspace_id are required")
@@ -381,6 +427,7 @@ func (s *importService) ApplyAiSchema(ctx context.Context, schemaName string, re
 		}
 
 		body, err := json.Marshal(payload)
+		fmt.Println("body----->", body)
 		if err != nil {
 			return dto.ImportTableResponse{}, fmt.Errorf("failed to marshal AI CSV request: %w", err)
 		}

@@ -148,7 +148,8 @@ func Setup(cfg *config.Config,
 			fullAccessBase := base.Group("")
 			fullAccessBase.Use(middlewareGroups.WorkspaceAndBaseAccessValidationMiddleware([]string{appConstant.AccessNames.FullAccess}))
 			{
-				fullAccessBase.POST("/create", handlerGroups.Base.CreateBase) // fullAccess
+				fullAccessBase.POST("/create", handlerGroups.Base.CreateBase) // fullAccess				
+				fullAccessBase.POST("/create/ai", handlerGroups.Base.PreviewAiBase) // fullAccess				
 				fullAccessBase.PUT("/:id", handlerGroups.Base.UpdateBase)     // fullAccess
 				fullAccessBase.DELETE("/:id", handlerGroups.Base.DeleteBase)  // fullAccess
 			}

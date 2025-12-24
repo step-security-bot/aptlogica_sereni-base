@@ -1,10 +1,13 @@
 package handlers
 
 import (
+	"fmt"
+	"net/http"
 	"serenibase/internal/dto"
 	"serenibase/internal/handlers/validators"
 	"serenibase/internal/services/interfaces"
 	"serenibase/internal/utils/response"
+	responseConst "serenibase/internal/utils/response/constants"
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
@@ -12,10 +15,11 @@ import (
 
 type BaseHandler struct {
 	baseManagementService interfaces.BaseManagementService
+	importService       interfaces.ImportService
 }
 
-func NewBaseHandler(baseManagementService interfaces.BaseManagementService) *BaseHandler {
-	return &BaseHandler{baseManagementService: baseManagementService}
+func NewBaseHandler(baseManagementService interfaces.BaseManagementService, importService interfaces.ImportService) *BaseHandler {
+	return &BaseHandler{baseManagementService: baseManagementService, importService: importService}
 }
 
 func (h *BaseHandler) CreateBase(c *gin.Context) {
@@ -45,6 +49,48 @@ func (h *BaseHandler) CreateBase(c *gin.Context) {
 	response.SendSuccess(c, "base created successfully", base)
 }
 
+func (h *BaseHandler) PreviewAiBase(c *gin.Context) {
+	var body struct {
+		Prompt string `json:"prompt" binding:"required"`
+	}
+
+	// Accept JSON or form; only prompt is required
+	if err := c.ShouldBind(&body); err != nil {
+		response.SendError(c, responseConst.Error.InvalidPayload)
+		return
+	}
+
+	userIdVal, _ := c.Get("user_id")
+	userId, _ := userIdVal.(string)
+
+	req := dto.CreateTableRequest{
+		Prompt:    body.Prompt,
+		CreatedBy: userId,
+	}
+
+	if req.CreatedBy == "" {
+		req.CreatedBy = userId
+	}
+
+	// fmt.Println("PreviewAiTable", req.Prompt)
+
+	aiSchema, err := h.importService.FetchAiBaseSchema(c, req.Prompt)
+	fmt.Println("aiSchema------>", aiSchema)
+	if err != nil {
+		fmt.Println("err===>>>", err)
+		response.CheckAndSendError(c, err)
+		return
+	}
+
+	// Return raw AI schema so frontend can preview/edit without meta block
+	resp := response.StandardResponse{
+		Success: true,
+		Message: "Base fetched successfully",
+		Data:    aiSchema,
+	}
+	c.JSON(http.StatusOK, resp)
+}
+
 func (h *BaseHandler) GetBaseByID(c *gin.Context) {
 	id := c.Param("id")
 
@@ -59,7 +105,6 @@ func (h *BaseHandler) GetBaseByID(c *gin.Context) {
 
 	response.SendSuccess(c, "base retrieved successfully", base)
 }
-
 
 func (h *BaseHandler) UpdateBase(c *gin.Context) {
 	var req dto.BaseUpdate

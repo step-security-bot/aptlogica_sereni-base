@@ -172,7 +172,7 @@ func New(cfg *config.Config) (*App, error) {
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(authService)
 	workspaceHandler := handlers.NewWorkspaceHandler(workspaceManagementService)
-	baseHandler := handlers.NewBaseHandler(baseManagementService)
+	baseHandler := handlers.NewBaseHandler(baseManagementService, importService)
 	assetHandler := handlers.NewAssetsHandler(assetManagementService)
 	tableHandler := handlers.NewTableHandler(tableManagementService, importService)
 	userHandler := handlers.NewUserHandler(userManagementService)

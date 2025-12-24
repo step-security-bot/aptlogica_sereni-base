@@ -12,6 +12,10 @@ type ImportTableResponse struct {
 	TableResponse
 }
 
+type ImportBaseResponse struct {
+	BaseResponse
+}
+
 // AI Table JSON structures
 type AiTableField struct {
 	Name        string                 `json:"name"`
@@ -26,4 +30,8 @@ type AiTable struct {
 
 type AiTableResponse struct {
 	Tables []AiTable `json:"tables"`
+}
+type AiBaseResponse struct {
+    BaseName string    `json:"base_name"`
+    Tables   []AiTable `json:"tables"`
 }
