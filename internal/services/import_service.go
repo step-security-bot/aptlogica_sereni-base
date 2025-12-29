@@ -547,6 +547,25 @@ func (s *importService) ApplyAiSchema(ctx context.Context, schemaName string, re
 	return dto.ImportTableResponse{TableResponse: finalTableResp}, nil
 }
 
+func (s *importService) ApplyAiBaseSchema(ctx context.Context, schemaName string, req dto.CreateTableRequest, aiResponse dto.AiBaseResponse, sample bool, rows int) (dto.ImportBaseResponse, error) {
+	if req.BaseID == "" || req.WorkspaceID == "" {
+		return dto.ImportBaseResponse{}, fmt.Errorf("base_id and workspace_id are required")
+	}
+
+	if len(aiResponse.Tables) == 0 {
+		return dto.ImportBaseResponse{}, fmt.Errorf("no tables found in AI response")
+	}
+
+	for _, t := range aiResponse.Tables {
+		aiTableResp := dto.AiTableResponse{Tables: []dto.AiTable{t}}
+		if _, err := s.ApplyAiSchema(ctx, schemaName, req, aiTableResp, sample, rows); err != nil {
+			return dto.ImportBaseResponse{}, err
+		}
+	}
+
+	return dto.ImportBaseResponse{}, nil
+}
+
 // mapAiTypeToUidt maps AI field types to UIDT/DT types
 func (s *importService) mapAiTypeToUidt(aiType string) string {
 	switch strings.ToLower(aiType) {
@@ -607,6 +626,9 @@ func (s *importService) mapAiTypeToUidt(aiType string) string {
 	case "json":
 		return "json"
 
+	case "links":
+		return "links"
+		
 	default:
 		return "text"
 	}

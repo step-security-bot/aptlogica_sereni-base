@@ -826,7 +826,7 @@ func (h *TableHandler) ApplyAiTable(c *gin.Context) {
 	}
 
 	aiResp := dto.AiTableResponse{Tables: body.Tables}
-
+	fmt.Println("table resp----->", aiResp)
 	table, err := h.importService.ApplyAiSchema(c, schemaName, req, aiResp, body.SampleData, body.Row)
 	if err != nil {
 		fmt.Println("err===>>>", err)

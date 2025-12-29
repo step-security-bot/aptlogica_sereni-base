@@ -15,7 +15,7 @@ import (
 
 type BaseHandler struct {
 	baseManagementService interfaces.BaseManagementService
-	importService       interfaces.ImportService
+	importService         interfaces.ImportService
 }
 
 func NewBaseHandler(baseManagementService interfaces.BaseManagementService, importService interfaces.ImportService) *BaseHandler {
@@ -89,6 +89,65 @@ func (h *BaseHandler) PreviewAiBase(c *gin.Context) {
 		Data:    aiSchema,
 	}
 	c.JSON(http.StatusOK, resp)
+}
+
+func (h *BaseHandler) ApplyAiBase(c *gin.Context) {
+	var body struct {
+		dto.AiBaseResponse
+		WorkspaceID string `json:"workspace_id"`
+		SampleData  bool   `json:"sample_data"`
+		Row         int    `json:"row"`
+	}
+
+	if err := c.ShouldBindJSON(&body); err != nil {
+		response.SendError(c, responseConst.Error.InvalidPayload)
+		return
+	}
+
+	aiBaseResp := body.AiBaseResponse
+	fmt.Println("base response----->", aiBaseResp)
+
+	if aiBaseResp.BaseName == "" || body.WorkspaceID == "" || len(aiBaseResp.Tables) == 0 {
+		response.SendError(c, responseConst.Error.InvalidPayload)
+		return
+	}
+
+	schemaNameVal, _ := c.Get("schema")
+	schemaName, _ := schemaNameVal.(string)
+
+	userIdVal, _ := c.Get("user_id")
+	userId, _ := userIdVal.(string)
+
+	baseReq := dto.CreateBaseRequest{
+		Title:       aiBaseResp.BaseName,
+		WorkspaceID: body.WorkspaceID,
+		CreatedBy:   userId,
+	}
+	if baseReq.CreatedBy == "" {
+		baseReq.CreatedBy = userId
+	}
+
+	base, err := h.baseManagementService.CreateBase(c.Request.Context(), baseReq, schemaName, userId)
+	if err != nil {
+		response.CheckAndSendError(c, err)
+		return
+	}
+
+	applyReq := dto.CreateTableRequest{
+		BaseID:      base.ID.String(),
+		WorkspaceID: body.WorkspaceID,
+		CreatedBy:   userId,
+	}
+	if applyReq.CreatedBy == "" {
+		applyReq.CreatedBy = userId
+	}
+
+	if _, err := h.importService.ApplyAiBaseSchema(c, schemaName, applyReq, aiBaseResp, body.SampleData, body.Row); err != nil {
+		response.CheckAndSendError(c, err)
+		return
+	}
+
+	response.SendSuccess(c, responseConst.TableSuccess.TableCreated, "okay")
 }
 
 func (h *BaseHandler) GetBaseByID(c *gin.Context) {

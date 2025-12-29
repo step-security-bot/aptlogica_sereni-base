@@ -150,6 +150,7 @@ func Setup(cfg *config.Config,
 			{
 				fullAccessBase.POST("/create", handlerGroups.Base.CreateBase) // fullAccess				
 				fullAccessBase.POST("/create/ai", handlerGroups.Base.PreviewAiBase) // fullAccess				
+				fullAccessBase.POST("/create/ai/apply", handlerGroups.Base.ApplyAiBase) // fullAccess				
 				fullAccessBase.PUT("/:id", handlerGroups.Base.UpdateBase)     // fullAccess
 				fullAccessBase.DELETE("/:id", handlerGroups.Base.DeleteBase)  // fullAccess
 			}
