@@ -628,7 +628,7 @@ func (s *importService) mapAiTypeToUidt(aiType string) string {
 
 	case "links":
 		return "links"
-		
+
 	default:
 		return "text"
 	}

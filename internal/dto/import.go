@@ -24,7 +24,7 @@ type AiTableField struct {
 }
 
 type AiTable struct {
-	Name   string        `json:"name"`
+	Name   string         `json:"name"`
 	Fields []AiTableField `json:"fields"`
 }
 
@@ -32,6 +32,6 @@ type AiTableResponse struct {
 	Tables []AiTable `json:"tables"`
 }
 type AiBaseResponse struct {
-    BaseName string    `json:"base_name"`
-    Tables   []AiTable `json:"tables"`
+	BaseName string    `json:"base_name"`
+	Tables   []AiTable `json:"tables"`
 }
