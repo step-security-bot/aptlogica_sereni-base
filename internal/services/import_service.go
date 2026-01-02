@@ -580,7 +580,7 @@ func (s *importService) mapAiTypeToUidt(aiType string) string {
 	case "currency":
 		return "currency"
 
-	case "percentage":
+	case "percent":
 		return "percent"
 
 	case "duration":
@@ -601,7 +601,7 @@ func (s *importService) mapAiTypeToUidt(aiType string) string {
 	case "email":
 		return "email"
 
-	case "phone", "phonenumber":
+	case "phone", "phoneNumber":
 		return "phoneNumber"
 
 	case "url":
