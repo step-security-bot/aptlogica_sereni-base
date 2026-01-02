@@ -16,16 +16,21 @@ type ImportBaseResponse struct {
 	BaseResponse
 }
 
+type Relation struct {
+	RelationType string `json:"relation_type"`
+	RelatedTable string `json:"related_table"`
+}
 // AI Table JSON structures
 type AiTableField struct {
-	Name        string                 `json:"name"`
-	Type        string                 `json:"type"`
-	Constraints map[string]interface{} `json:"constraints,omitempty"`
+	Name string                 `json:"name"`
+	Type string                 `json:"type"`
+	Meta map[string]interface{} `json:"meta"`
 }
 
 type AiTable struct {
-	Name   string         `json:"name"`
-	Fields []AiTableField `json:"fields"`
+	Name      string     `json:"name"`
+	Relations []Relation `json:"relations"`
+	Fields    []AiTableField    `json:"fields"`
 }
 
 type AiTableResponse struct {
