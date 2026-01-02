@@ -356,9 +356,6 @@ func (s *importService) ApplyAiSchema(ctx context.Context, schemaName string, re
 
 	// Process the first table
 	aiTable := aiResponse.Tables[0]
-	if b, err := json.Marshal(aiTable); err == nil {
-		fmt.Printf("aiTable----->%s\n", string(b))
-	}
 
 	// Create table request with the name from AI response
 	createTableReq := dto.CreateTableRequest{
@@ -383,12 +380,7 @@ func (s *importService) ApplyAiSchema(ctx context.Context, schemaName string, re
 
 		// Handle constraints - use empty map if nil
 		meta := field.Meta
-		// if b, err := json.Marshal(meta); err == nil {
-		// 	fmt.Printf("fieldMeta-----> name=%s type=%s meta=%s\n", field.Name, field.Type, string(b))
-		// } else {
-		// 	fmt.Printf("fieldMeta-----> name=%s type=%s meta=%#v\n", field.Name, field.Type, meta)
-		// }
-		// meta := field.Constraints
+
 		if meta == nil {
 			meta = map[string]interface{}{}
 		}
@@ -422,25 +414,12 @@ func (s *importService) ApplyAiSchema(ctx context.Context, schemaName string, re
 
 		csvURL := s.aiServiceURL + "/extract-schema-csv"
 
-		// columns := make([]string, 0, len(aiTable.Fields))
-		// types := make([]string, 0, len(aiTable.Fields))
-		// for _, field := range aiTable.Fields {
-		// 	columns = append(columns, field.Name)
-		// 	types = append(types, field.Type)
-		// }
-
 		payload := map[string]interface{}{
 			"table":     aiTable,
 			"row_count": rows,
 		}
-		if b, err := json.Marshal(payload); err == nil {
-			fmt.Printf("payload----->%s\n", string(b))
-		} else {
-			fmt.Printf("payload----->%#v\n", payload)
-		}
-
+		
 		body, err := json.Marshal(payload)
-		// fmt.Println("body----->", body)
 		if err != nil {
 			return dto.ImportTableResponse{}, fmt.Errorf("failed to marshal AI CSV request: %w", err)
 		}
@@ -519,6 +498,7 @@ func (s *importService) ApplyAiSchema(ctx context.Context, schemaName string, re
 			}
 
 			for i, cellVal := range row {
+				cellVal = strings.TrimSpace(cellVal)
 				if cellVal == "" {
 					continue
 				}
