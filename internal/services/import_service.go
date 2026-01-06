@@ -375,6 +375,9 @@ func (s *importService) ApplyAiSchema(ctx context.Context, schemaName string, re
 
 	// Add Columns for each field (skip duplicates)
 	for i, field := range aiTable.Fields {
+		if field.Name == "title" {
+			continue
+		}
 		// Map AI type to UIDT/DT
 		colType := s.mapAiTypeToUidt(field.Type)
 
