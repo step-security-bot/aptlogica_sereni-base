@@ -601,7 +601,7 @@ func (s *importService) mapAiTypeToUidt(aiType string) string {
 	case "email":
 		return "email"
 
-	case "phone", "phoneNumber":
+	case "phone", "phonenumber":
 		return "phoneNumber"
 
 	case "url":
