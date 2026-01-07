@@ -105,7 +105,7 @@ func (h *BaseHandler) ApplyAiBase(c *gin.Context) {
 	}
 
 	aiBaseResp := body.AiBaseResponse
-	fmt.Println("base response----->", aiBaseResp)
+	// fmt.Println("base response----->", aiBaseResp)
 
 	if aiBaseResp.BaseName == "" || body.WorkspaceID == "" || len(aiBaseResp.Tables) == 0 {
 		response.SendError(c, responseConst.Error.InvalidPayload)

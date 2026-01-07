@@ -826,21 +826,7 @@ func (h *TableHandler) ApplyAiTable(c *gin.Context) {
 	}
 
 	aiResp := dto.AiTableResponse{Tables: body.Tables}
-	// fmt.Println("table resp----->", aiResp)
-
-	// Backward compatible: if a single table is provided, return the original single-table response.
-	if len(aiResp.Tables) == 1 {
-		table, err := h.importService.ApplyAiSchema(c, schemaName, req, aiResp, body.SampleData, body.Row)
-		if err != nil {
-			fmt.Println("err===>>>", err)
-			response.CheckAndSendError(c, err)
-			return
-		}
-		response.SendSuccess(c, responseConst.TableSuccess.TableCreated, table)
-		return
-	}
-
-	// If multiple tables are provided, create them all in the selected base.
+	
 	created := make([]dto.ImportTableResponse, 0, len(aiResp.Tables))
 	for _, t := range aiResp.Tables {
 		one := dto.AiTableResponse{Tables: []dto.AiTable{t}}
