@@ -33,21 +33,21 @@ func NewImportService(tableService interfaces.TableManagementService, baseManage
 func (s *importService) Import(ctx context.Context, schemaName string, req dto.CreateTableRequest, file *multipart.FileHeader) (dto.ImportTableResponse, error) {
 	lg := logger.Get()
 
-	// 1. Scan file with antivirus before processing
-	if s.antivirusProvider != nil {
-		f, err := file.Open()
-		if err != nil {
-			lg.Error().Stack().Err(err).Str("file", file.Filename).Msg("Failed to open CSV file for antivirus scan")
-			return dto.ImportTableResponse{}, err
-		}
-		scanResult, scanErr := s.antivirusProvider.ScanReader(ctx, file.Filename, f)
-		f.Close()
-		if scanErr != nil {
-			lg.Error().Stack().Err(scanErr).Str("file", file.Filename).Str("threat", scanResult.Threat).Msg("Antivirus scan detected threat")
-			return dto.ImportTableResponse{}, fmt.Errorf("file '%s' is infected or contains malicious content", file.Filename)
-		}
-		lg.Info().Str("file", file.Filename).Msg("Antivirus scan passed")
-	}
+	// // 1. Scan file with antivirus before processing
+	// if s.antivirusProvider != nil {
+	// 	f, err := file.Open()
+	// 	if err != nil {
+	// 		lg.Error().Stack().Err(err).Str("file", file.Filename).Msg("Failed to open CSV file for antivirus scan")
+	// 		return dto.ImportTableResponse{}, err
+	// 	}
+	// 	scanResult, scanErr := s.antivirusProvider.ScanReader(ctx, file.Filename, f)
+	// 	f.Close()
+	// 	if scanErr != nil {
+	// 		lg.Error().Stack().Err(scanErr).Str("file", file.Filename).Str("threat", scanResult.Threat).Msg("Antivirus scan detected threat")
+	// 		return dto.ImportTableResponse{}, fmt.Errorf("file '%s' is infected or contains malicious content", file.Filename)
+	// 	}
+	// 	lg.Info().Str("file", file.Filename).Msg("Antivirus scan passed")
+	// }
 
 	// 2. Create base if base_id is not provided
 	if req.BaseID == "" {
