@@ -130,7 +130,6 @@ func New(cfg *config.Config) (*App, error) {
 		accessMemberService,
 		baseService,
 	)
-	importService := services.NewImportService(tableManagementService, cfg.AiService.URL)
 
 	baseManagementService := services.NewBaseManagementService(
 		dbService,
@@ -140,7 +139,7 @@ func New(cfg *config.Config) (*App, error) {
 		assetManagementService,
 	)
 
-	importService := services.NewImportService(tableManagementService, baseManagementService, antivirusProvider)
+	importService := services.NewImportService(tableManagementService, baseManagementService, antivirusProvider, cfg.AiService.URL)
 
 	// Create workspaceManagementService first (no circular dependency needed here)
 	workspaceManagementService := services.NewWorkspaceManagementService(
@@ -179,8 +178,8 @@ func New(cfg *config.Config) (*App, error) {
 
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(authService)
-	workspaceHandler := handlers.NewWorkspaceHandler(workspaceManagementService)
-	baseHandler := handlers.NewBaseHandler(baseManagementService)
+	workspaceHandler := handlers.NewWorkspaceHandler(workspaceManagementService, authService)
+	baseHandler := handlers.NewBaseHandler(baseManagementService, importService)
 	assetHandler := handlers.NewAssetsHandler(assetManagementService)
 	tableHandler := handlers.NewTableHandler(tableManagementService, importService)
 	userHandler := handlers.NewUserHandler(userManagementService)
