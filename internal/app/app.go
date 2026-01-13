@@ -214,8 +214,8 @@ func New(cfg *config.Config) (*App, error) {
 	server := &http.Server{
 		Addr:         fmt.Sprintf("%s:%s", cfg.Server.Host, cfg.Server.Port),
 		Handler:      r,
-		ReadTimeout:  time.Duration(cfg.Server.ReadTimeout) * time.Second,
-		WriteTimeout: time.Duration(cfg.Server.WriteTimeout) * time.Second,
+		ReadTimeout:  time.Duration(cfg.Server.ReadTimeout) * time.Minute,
+		WriteTimeout: time.Duration(cfg.Server.WriteTimeout) * time.Minute,
 		// MaxHeaderBytes: 100 << 20, // 100MB
 	}
 
