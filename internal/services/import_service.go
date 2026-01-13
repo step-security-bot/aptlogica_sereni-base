@@ -124,30 +124,42 @@ func (s *importService) Import(ctx context.Context, schemaName string, req dto.C
 	}
 	lg.Info().Str("tableID", tableResp.Model.ID.String()).Msg("Table created successfully")
 
-	// Update the Title column with the first CSV header name
-	if titleColumnName != "" {
-		titleColumnID := ""
-		// Find the Title column ID from the default columns
-		for _, col := range tableResp.Columns {
-			if col.Title == "Title" {
-				titleColumnID = col.ID.String()
-				break
-			}
+	// Find the Title column ID from the default columns
+	titleColumnID := ""
+	for _, col := range tableResp.Columns {
+		if col.Title == "Title" {
+			titleColumnID = col.ID.String()
+			break
 		}
+	}
 
-		// Update the Title column with the first CSV header name
-		if titleColumnID != "" {
-			lg.Info().Str("columnID", titleColumnID).Str("newTitle", titleColumnName).Msg("Updating title column name")
-			updateColReq := dto.ColumnUpdate{
-				Title: &titleColumnName,
-			}
-			_, err := s.tableService.UpdateColumn(ctx, schemaName, titleColumnID, updateColReq)
-			if err != nil {
-				lg.Error().Stack().Err(err).Str("columnID", titleColumnID).Str("newTitle", titleColumnName).Msg("Failed to update title column")
-				return dto.ImportTableResponse{}, err
-			}
-			lg.Info().Str("columnID", titleColumnID).Msg("Title column updated successfully")
+	// Update the Title column type if needed
+	if titleColumnID != "" && columnTypes[0] == "longText" {
+		lg.Info().Str("columnID", titleColumnID).Msg("Updating title column type to longText")
+		updateTypeReq := dto.ColumnUpdate{
+			UIDT: helpers.StringPtr("longText"),
+			DT:   helpers.StringPtr("longText"),
 		}
+		_, err := s.tableService.UpdateColumn(ctx, schemaName, titleColumnID, updateTypeReq)
+		if err != nil {
+			lg.Error().Stack().Err(err).Str("columnID", titleColumnID).Msg("Failed to update title column type")
+			return dto.ImportTableResponse{}, err
+		}
+		lg.Info().Str("columnID", titleColumnID).Msg("Title column type updated to longText")
+	}
+
+	// Update the Title column name if needed
+	if titleColumnName != "" && titleColumnID != "" {
+		lg.Info().Str("columnID", titleColumnID).Str("newTitle", titleColumnName).Msg("Updating title column name")
+		updateColReq := dto.ColumnUpdate{
+			Title: &titleColumnName,
+		}
+		_, err := s.tableService.UpdateColumn(ctx, schemaName, titleColumnID, updateColReq)
+		if err != nil {
+			lg.Error().Stack().Err(err).Str("columnID", titleColumnID).Str("newTitle", titleColumnName).Msg("Failed to update title column")
+			return dto.ImportTableResponse{}, err
+		}
+		lg.Info().Str("columnID", titleColumnID).Msg("Title column name updated successfully")
 	}
 
 	// 5. Add Columns

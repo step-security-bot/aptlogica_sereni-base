@@ -1272,12 +1272,25 @@ func (s tableManagementService) UpdateColumn(
 	}
 
 	if !s.allowUpdate(columnData) {
-		if req.Title == nil || strings.Contains(columnData.ColumnName, *req.Title) {
+		allowed := false
+		if req.Title != nil && (strings.Contains(columnData.ColumnName, *req.Title) || columnData.Title == "Title") {
+			allowed = true
+		}
+		if req.UIDT != nil && columnData.Title == "Title" {
+			allowed = true
+		}
+		if !allowed {
 			return dto.ColumnResponse{}, app_errors.UpdateNotAllowed
 		}
-		req = dto.ColumnUpdate{
-			Title: req.Title,
+		// Filter req to only allowed fields
+		newReq := dto.ColumnUpdate{}
+		if req.Title != nil {
+			newReq.Title = req.Title
 		}
+		if req.UIDT != nil && columnData.Title == "Title" {
+			newReq.UIDT = req.UIDT
+		}
+		req = newReq
 	}
 
 	if req.UIDT != nil && *req.UIDT != "" {
