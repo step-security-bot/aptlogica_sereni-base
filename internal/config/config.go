@@ -14,6 +14,7 @@ type Config struct {
 	Auth                       AuthConfig                       `mapstructure:"auth"`
 	Redis                      RedisConfig                      `mapstructure:"redis"`
 	Email                      EmailConfig                      `mapstructure:"email"`
+	AiService                  AiServiceConfig                  `mapstructure:"AiService"`
 	Storage                    StorageConfig                    `mapstructure:"storage"`
 	Log                        LogConfig                        `mapstructure:"log"`
 	Asset                      AssetConfig                      `mapstructure:"asset"`
@@ -53,6 +54,10 @@ type AuthConfig struct {
 	URL              string    `mapstructure:"url"` // Kept for backward compat if needed, or remove if unused. User asked to remove social/keycloak.
 	ResetPasswordURL string    `mapstructure:"reset_password_url"`
 	JWT              JWTConfig `mapstructure:"jwt"`
+}
+
+type AiServiceConfig struct {
+	URL string `mapstructure:"url"`
 }
 
 type StorageConfig struct {

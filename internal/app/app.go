@@ -130,6 +130,7 @@ func New(cfg *config.Config) (*App, error) {
 		accessMemberService,
 		baseService,
 	)
+	importService := services.NewImportService(tableManagementService, cfg.AiService.URL)
 
 	baseManagementService := services.NewBaseManagementService(
 		dbService,
@@ -178,7 +179,7 @@ func New(cfg *config.Config) (*App, error) {
 
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(authService)
-	workspaceHandler := handlers.NewWorkspaceHandler(workspaceManagementService, authService)
+	workspaceHandler := handlers.NewWorkspaceHandler(workspaceManagementService)
 	baseHandler := handlers.NewBaseHandler(baseManagementService)
 	assetHandler := handlers.NewAssetsHandler(assetManagementService)
 	tableHandler := handlers.NewTableHandler(tableManagementService, importService)

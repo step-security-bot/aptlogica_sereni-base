@@ -2251,7 +2251,7 @@ func (s tableManagementService) UpdateRawDataForLinks(
 	}
 
 	sourceModel, err := s.modelService.GetModelByID(ctx, schemaName, req.ModelID)
-	if err != nil {
+	if err != nil { 
 		return dto.RecordResponse{}, err
 	}
 
