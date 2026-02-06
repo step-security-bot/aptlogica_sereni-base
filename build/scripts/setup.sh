@@ -358,19 +358,10 @@ configure_public_host() {
         PUBLIC_HOST="localhost"
     fi
 
-    # Escape special characters for sed
-    ESCAPED_HOST=$(printf '%s\n' "$PUBLIC_HOST" | sed -e 's/[&/\\]/\\&/g')
-
-    # Update .env file - only add if variable doesn't exist yet
-    if [[ "$OSTYPE" == "darwin"* ]]; then
-        grep -q "^PUBLIC_HOST=" .env || echo "PUBLIC_HOST=$ESCAPED_HOST" >> .env
-        grep -q "^SERVER_IP=" .env || echo "SERVER_IP=$ESCAPED_HOST" >> .env
-        grep -q "^STORAGE_SERVER_IP=" .env || echo "STORAGE_SERVER_IP=$ESCAPED_HOST" >> .env
-    else
-        grep -q "^PUBLIC_HOST=" .env || echo "PUBLIC_HOST=$ESCAPED_HOST" >> .env
-        grep -q "^SERVER_IP=" .env || echo "SERVER_IP=$ESCAPED_HOST" >> .env
-        grep -q "^STORAGE_SERVER_IP=" .env || echo "STORAGE_SERVER_IP=$ESCAPED_HOST" >> .env
-    fi
+    # Update .env file with selected host values (overwrite if present)
+    update_env_var "PUBLIC_HOST" "$PUBLIC_HOST"
+    update_env_var "SERVER_IP" "$PUBLIC_HOST"
+    update_env_var "STORAGE_SERVER_IP" "$PUBLIC_HOST"
 
     # Always ensure Base UI API URL matches public host
     ensure_baseui_api_base_url "$PUBLIC_HOST"
@@ -378,9 +369,10 @@ configure_public_host() {
     # Always ensure CORS includes the public host
     ensure_cors_origin "$PUBLIC_HOST"
     
-    print_step "Configured PUBLIC_HOST (added if missing)"
-    print_step "Configured SERVER_IP (added if missing)"
-    print_step "Configured BASEUI_VITE_API_BASE_URL (added if missing)"
+    print_step "Configured PUBLIC_HOST"
+    print_step "Configured SERVER_IP"
+    print_step "Configured STORAGE_SERVER_IP"
+    print_step "Configured BASEUI_VITE_API_BASE_URL"
 }
 
 configure_owner() {
@@ -400,13 +392,13 @@ configure_owner() {
     OWNER_EMAIL=${OWNER_EMAIL:-admin@example.com}
     OWNER_PASSWORD=${OWNER_PASSWORD:-Admin@123}
 
-    # Update .env file with owner configuration - only add if not already present
-    grep -q "^OWNER_FIRST_NAME=" .env || echo "OWNER_FIRST_NAME=$OWNER_FIRST_NAME" >> .env
-    grep -q "^OWNER_LAST_NAME=" .env || echo "OWNER_LAST_NAME=$OWNER_LAST_NAME" >> .env
-    grep -q "^OWNER_EMAIL=" .env || echo "OWNER_EMAIL=$OWNER_EMAIL" >> .env
-    grep -q "^OWNER_PASSWORD=" .env || echo "OWNER_PASSWORD=$OWNER_PASSWORD" >> .env
+    # Update .env file with owner configuration (overwrite if present)
+    update_env_var "OWNER_FIRST_NAME" "$OWNER_FIRST_NAME"
+    update_env_var "OWNER_LAST_NAME" "$OWNER_LAST_NAME"
+    update_env_var "OWNER_EMAIL" "$OWNER_EMAIL"
+    update_env_var "OWNER_PASSWORD" "$OWNER_PASSWORD"
 
-    print_step "Owner configuration set (only added if missing)"
+    print_step "Owner configuration set"
 }
 
 clone_repositories() {

@@ -17,3 +17,4 @@ type ColumnService interface {
 	BulkInsert(reqs []dto.ColumnInsertion, schemaName string) ([]tenant.Column, error)
 	GetMaxOrderIndexOfColumn(ctx context.Context, schemaName string, modelId string) (float64, error)
 }
+
